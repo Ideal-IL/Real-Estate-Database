@@ -1,5 +1,7 @@
 import kagglehub
 
-path = kagglehub.dataset_download("arslanali4343/real-estate-dataset")
+path = kagglehub.dataset_download(
+    "nelgiriyewithana/new-york-housing-market"
+)
 
 print("Path to dataset files:", path)
