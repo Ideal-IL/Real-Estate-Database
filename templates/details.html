@@ -1,0 +1,81 @@
+
+{% extends "base.html" %}
+
+{% block title %}Listing Details | NYC Real Estate{% endblock %}
+
+{% block content %}
+
+<a class="back-link" href="{{ url_for('index') }}">
+    ← Back to Listings
+</a>
+
+<div class="details-grid">
+
+    <div class="details-image">
+        <span class="building-icon">⌂</span>
+        <span class="image-caption">NEW YORK REAL ESTATE</span>
+    </div>
+
+    <div class="panel">
+
+        <span class="pill">{{ listing.category }}</span>
+
+        <h1 class="price">
+            ${{ "{:,.0f}".format(listing.price) }}
+        </h1>
+
+        <h2>{{ listing.address }}</h2>
+
+        <p class="muted">{{ listing.formatted_address }}</p>
+
+        <div class="detail-features">
+
+            <div>
+                <strong>{{ listing.beds }}</strong>
+                <span>Bedrooms</span>
+            </div>
+
+            <div>
+                <strong>{{ "%.1f"|format(listing.bath) }}</strong>
+                <span>Bathrooms</span>
+            </div>
+
+            <div>
+                <strong>
+                    {{ "{:,.0f}".format(listing.propertySqft) }}
+                </strong>
+                <span>Square feet</span>
+            </div>
+
+        </div>
+
+        <h3>Listing Information</h3>
+
+        <dl class="information-list">
+            <dt>Listing ID</dt>
+            <dd>{{ listing.ListingID }}</dd>
+
+            <dt>Category</dt>
+            <dd>{{ listing.category }}</dd>
+
+            <dt>Broker</dt>
+            <dd>{{ listing.brokertitle }}</dd>
+
+            <dt>Locality</dt>
+            <dd>{{ listing.locality }}</dd>
+
+            <dt>Neighborhood</dt>
+            <dd>{{ listing.sublocality }}</dd>
+
+            <dt>Latitude</dt>
+            <dd>{{ listing.latitude }}</dd>
+
+            <dt>Longitude</dt>
+            <dd>{{ listing.longitude }}</dd>
+        </dl>
+
+    </div>
+
+</div>
+
+{% endblock %}

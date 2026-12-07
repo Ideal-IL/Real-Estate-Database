@@ -1,0 +1,49 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}NYC Real Estate{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a class="logo" href="{{ url_for('index') }}">
+            <span class="logo-icon">⌂</span>
+            NYC Real Estate
+        </a>
+
+        <div class="nav-links">
+            <a href="{{ url_for('index') }}"
+               class="{{ 'active' if request.endpoint == 'index' else '' }}">
+                Browse Listings
+            </a>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">
+                Market Overview
+            </a>
+
+            <a href="{{ url_for('manage') }}"
+               class="{{ 'active' if request.endpoint == 'manage' else '' }}">
+                Manage Listings
+            </a>
+        </div>
+    </nav>
+
+    <main class="container">
+        {% block content %}{% endblock %}
+    </main>
+
+    <footer>
+        NYC Real Estate Explorer · CSE 4701 Database Project
+    </footer>
+
+</body>
+</html>

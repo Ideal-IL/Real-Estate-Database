@@ -1,0 +1,106 @@
+
+{% extends "base.html" %}
+
+{% block title %}Market Overview | NYC Real Estate{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <span class="eyebrow">MARKET INSIGHTS</span>
+    <h1>Market Overview</h1>
+    <p>Explore statistics from the New York housing dataset.</p>
+</div>
+
+<div class="stats-grid">
+
+    <div class="stat-card">
+        <span>Total Listings</span>
+        <strong>{{ "{:,}".format(stats.total_listings) }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <span>Average Price</span>
+        <strong>
+            ${{ "{:,.0f}".format(stats.average_price or 0) }}
+        </strong>
+    </div>
+
+    <div class="stat-card">
+        <span>Total Brokers</span>
+        <strong>{{ "{:,}".format(brokers.total) }}</strong>
+    </div>
+
+    <div class="stat-card">
+        <span>Highest Price</span>
+        <strong>
+            ${{ "{:,.0f}".format(stats.maximum_price or 0) }}
+        </strong>
+    </div>
+
+</div>
+
+<div class="panel">
+
+    <h2>Listings by Category</h2>
+    <p class="muted">Distribution of listings across categories.</p>
+
+    {% set maximum = (categories | map(attribute='total') | max)
+        if categories else 1 %}
+
+    <div class="chart">
+
+        {% for category in categories %}
+
+        <div class="chart-row">
+            <span>{{ category.category }}</span>
+
+            <div class="bar-track">
+                <div class="bar-fill"
+                     style="width: {{ category.total / (maximum or 1) * 100 }}%">
+                </div>
+            </div>
+
+            <strong>{{ category.total }}</strong>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+<div class="panel">
+
+    <h2>Average Price by Category</h2>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Total Listings</th>
+                    <th>Average Price</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for category in categories %}
+                <tr>
+                    <td>{{ category.category }}</td>
+                    <td>{{ category.total }}</td>
+                    <td>
+                        {% if category.average_price is not none %}
+                            ${{ "{:,.0f}".format(category.average_price) }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}
