@@ -1,17 +1,17 @@
 CREATE DATABASE IF NOT EXISTS RealEstateDB;
 USE RealEstateDB;
 
-CREATE TABLE ListingCategory (
+CREATE TABLE IF NOT EXISTS ListingCategory (
     CategoryID INT AUTO_INCREMENT PRIMARY KEY,
-    Type VARCHAR(100) NOT NULL
+    Type VARCHAR(100) NOT NULL UNIQUE
 );
 
-CREATE TABLE Broker (
+CREATE TABLE IF NOT EXISTS Broker (
     BrokerID INT AUTO_INCREMENT PRIMARY KEY,
-    brokertitle VARCHAR(100) NOT NULL
+    brokertitle VARCHAR(255) NOT NULL UNIQUE
 );
 
-CREATE TABLE Location (
+CREATE TABLE IF NOT EXISTS Location (
     LocationID INT AUTO_INCREMENT PRIMARY KEY,
     address VARCHAR(255),
     state VARCHAR(100),
@@ -26,10 +26,10 @@ CREATE TABLE Location (
     longitude DECIMAL(10, 7)
 );
 
-CREATE TABLE Property (
+CREATE TABLE IF NOT EXISTS Property (
     PropertyID INT AUTO_INCREMENT PRIMARY KEY,
-    bath INT,
-    propertySqft INT,
+    bath DECIMAL(20, 16),
+    propertySqft DECIMAL(20, 8),
     beds INT,
     LocationID INT NOT NULL,
 
@@ -37,7 +37,7 @@ CREATE TABLE Property (
         REFERENCES Location(LocationID)
 );
 
-CREATE TABLE Listing (
+CREATE TABLE IF NOT EXISTS Listing (
     ListingID INT AUTO_INCREMENT PRIMARY KEY,
     price DECIMAL(12, 2) NOT NULL,
     CategoryID INT NOT NULL,

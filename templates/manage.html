@@ -1,0 +1,170 @@
+
+{% extends "base.html" %}
+
+{% block title %}Manage Listings | NYC Real Estate{% endblock %}
+
+{% block content %}
+
+<div class="page-heading">
+    <span class="eyebrow">DATABASE MANAGEMENT</span>
+    <h1>Manage Listings</h1>
+    <p>Add, update or remove records from the database.</p>
+</div>
+
+<div class="panel">
+
+    <h2>Add a Listing</h2>
+
+    <form method="POST" action="{{ url_for('add_listing') }}"
+          class="add-form">
+
+        <div class="form-field">
+            <label>Property</label>
+
+            <select name="property_id" required>
+                <option value="">Select existing property</option>
+
+                {% for property in properties %}
+                <option value="{{ property.PropertyID }}">
+                    {{ property.address }} (#{{ property.PropertyID }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-field">
+            <label>Broker</label>
+
+            <select name="broker_id" required>
+                <option value="">Select broker</option>
+
+                {% for broker in brokers %}
+                <option value="{{ broker.BrokerID }}">
+                    {{ broker.brokertitle }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-field">
+            <label>Category</label>
+
+            <select name="category_id" required>
+                <option value="">Select category</option>
+
+                {% for category in categories %}
+                <option value="{{ category.CategoryID }}">
+                    {{ category.Type }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-field">
+            <label>Price ($)</label>
+            <input type="number" name="price"
+                   min="0" step="0.01" required>
+        </div>
+
+        <button type="submit">Add Listing</button>
+
+    </form>
+
+</div>
+
+<div class="panel">
+
+    <h2>Existing Listings</h2>
+
+    <p class="muted">
+        Showing up to 100 listings. Search to find a specific address.
+    </p>
+
+    <form method="GET" class="search-row manage-search">
+        <input type="text" name="search"
+               placeholder="Search address..."
+               value="{{ request.args.get('search', '') }}">
+        <button type="submit">Search</button>
+    </form>
+
+    <div class="table-wrapper">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Address</th>
+                    <th>Category</th>
+                    <th>Price</th>
+                    <th>Update Price</th>
+                    <th>Delete</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for listing in listings %}
+
+                <tr>
+
+                    <td>{{ listing.ListingID }}</td>
+
+                    <td>
+                        <a href="{{ url_for('details',
+                            listing_id=listing.ListingID) }}">
+                            {{ listing.address }}
+                        </a>
+                    </td>
+
+                    <td>{{ listing.category }}</td>
+
+                    <td>${{ "{:,.0f}".format(listing.price) }}</td>
+
+                    <td>
+                        <form method="POST"
+                              class="inline-form"
+                              action="{{ url_for('edit_listing',
+                              listing_id=listing.ListingID) }}">
+
+                            <input type="number" name="price"
+                                   value="{{ listing.price }}"
+                                   min="0" step="0.01" required>
+
+                            <button type="submit">Save</button>
+
+                        </form>
+                    </td>
+
+                    <td>
+                        <form method="POST"
+                              action="{{ url_for('delete_listing',
+                              listing_id=listing.ListingID) }}"
+                              onsubmit="return confirm('Delete this listing?')">
+
+                            <button class="danger" type="submit">
+                                Delete
+                            </button>
+
+                        </form>
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="6">No listings found.</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}
