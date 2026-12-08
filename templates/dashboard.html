@@ -103,4 +103,40 @@
 
 </div>
 
+<div class="panel">
+
+    <h2>Average Property Prices by Location</h2>
+
+    <div class="table-wrapper">
+        <table>
+            <thead>
+                <tr>
+                    <th>Location</th>
+                    <th>State</th>
+                    <th>Total Listings</th>
+                    <th>Average Price</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for location in locations %}
+                <tr>
+                    <td>{{ location.locality }}</td>
+                    <td>{{ location.state }}</td>
+                    <td>{{ location.total_listings }}</td>
+                    <td>
+                        {% if location.average_price is not none %}
+                            ${{ "{:,.2f}".format(location.average_price) }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
 {% endblock %}
