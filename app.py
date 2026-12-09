@@ -45,17 +45,34 @@ def execute(sql, params=()):
         cursor.close()
         conn.close()
 
-
 def valid_price(value):
     try:
         price = Decimal(value)
+
         if not price.is_finite():
-            abort(400, "Invalid price")
-        if price < 0 or price > Decimal("9999999999.99"):
-            abort(400, "Invalid price")
+            abort(400, "Invalid price.")
+
+        if price <= 0 or price > Decimal("9999999999.99"):
+            abort(400, "Price must be greater than 0.")
+
         return price
-    except (InvalidOperation, TypeError):
-        abort(400, "Invalid price")
+
+    except (InvalidOperation, TypeError, ValueError):
+        abort(400, "Please enter a valid price.")
+
+
+def valid_id(value, field_name):
+    if not value or not value.isdigit() or int(value) <= 0:
+        abort(400, f"Invalid {field_name}.")
+
+    return int(value)
+
+
+def valid_text(value, field_name):
+    if not value or not value.strip():
+        abort(400, f"{field_name} cannot be empty.")
+
+    return value.strip()
 
 
 # Join all five database tables
@@ -98,6 +115,7 @@ def index():
     beds = request.args.get("beds", "")
     sort = request.args.get("sort", "")
     page = max(1, request.args.get("page", 1, type=int))
+    broker_id = request.args.get("broker_id", "")
 
     conditions = []
     params = []
@@ -115,6 +133,11 @@ def index():
         conditions.append("c.Type = %s")
         params.append(category)
 
+    if broker_id:
+        broker_id = valid_id(broker_id, "broker ID")
+        conditions.append("b.BrokerID = %s")
+        params.append(broker_id)
+
     if min_price:
         conditions.append("l.price >= %s")
         params.append(valid_price(min_price))
@@ -122,6 +145,10 @@ def index():
     if max_price:
         conditions.append("l.price <= %s")
         params.append(valid_price(max_price))
+
+    if min_price and max_price:
+        if valid_price(min_price) > valid_price(max_price):
+            abort(400, "Minimum price cannot exceed maximum price.")
 
     if beds:
         if not beds.isdigit():
@@ -168,14 +195,21 @@ def index():
     filters = request.args.to_dict()
     filters.pop("page", None)
 
+    brokers = query("""
+    SELECT BrokerID, brokertitle
+    FROM Broker
+    ORDER BY brokertitle
+    """)
+    
     return render_template(
         "index.html",
         listings=listings,
         categories=categories,
+        brokers=brokers,
         total=total,
         page=page,
         total_pages=total_pages,
-        filters=filters
+        filters=filters,
     )
 
 
@@ -223,11 +257,29 @@ def dashboard():
         ORDER BY total DESC
     """)
 
+    locations = query("""
+    SELECT
+        loc.locality,
+        loc.state,
+        COUNT(l.ListingID) AS total_listings,
+        AVG(l.price) AS average_price
+    FROM Listing l
+    JOIN Property p
+        ON l.PropertyID = p.PropertyID
+    JOIN Location loc
+        ON p.LocationID = loc.LocationID
+    WHERE loc.locality IS NOT NULL
+      AND loc.locality != ''
+    GROUP BY loc.locality, loc.state
+    ORDER BY average_price DESC
+    """)
+
     return render_template(
         "dashboard.html",
         stats=stats,
         brokers=brokers,
-        categories=categories
+        categories=categories,
+        locations=locations
     )
 
 
@@ -279,16 +331,41 @@ def manage():
 # INSERT
 @app.route("/add", methods=["POST"])
 def add_listing():
+
+    price = valid_price(request.form.get("price"))
+    category_id = valid_id(request.form.get("category_id"), "category ID")
+    broker_id = valid_id(request.form.get("broker_id"), "broker ID")
+    property_id = valid_id(request.form.get("property_id"), "property ID")
+
+    # Check that category exists
+    category = query(
+        "SELECT CategoryID FROM ListingCategory WHERE CategoryID = %s",
+        (category_id,),
+        one=True
+    )
+
+    # Check that broker exists
+    broker = query(
+        "SELECT BrokerID FROM Broker WHERE BrokerID = %s",
+        (broker_id,),
+        one=True
+    )
+
+    # Check that property exists
+    property_record = query(
+        "SELECT PropertyID FROM Property WHERE PropertyID = %s",
+        (property_id,),
+        one=True
+    )
+
+    if not category or not broker or not property_record:
+        abort(400, "Selected category, broker, or property does not exist.")
+
     execute("""
         INSERT INTO Listing
             (price, CategoryID, BrokerID, PropertyID)
         VALUES (%s, %s, %s, %s)
-    """, (
-        valid_price(request.form.get("price")),
-        request.form["category_id"],
-        request.form["broker_id"],
-        request.form["property_id"]
-    ))
+    """, (price, category_id, broker_id, property_id))
 
     return redirect(url_for("manage"))
 
@@ -296,14 +373,23 @@ def add_listing():
 # UPDATE
 @app.route("/edit/<int:listing_id>", methods=["POST"])
 def edit_listing(listing_id):
+
+    price = valid_price(request.form.get("price"))
+
+    listing = query(
+        "SELECT ListingID FROM Listing WHERE ListingID = %s",
+        (listing_id,),
+        one=True
+    )
+
+    if not listing:
+        abort(404, "Listing not found.")
+
     execute("""
         UPDATE Listing
         SET price = %s
         WHERE ListingID = %s
-    """, (
-        valid_price(request.form.get("price")),
-        listing_id
-    ))
+    """, (price, listing_id))
 
     return redirect(url_for("manage"))
 
@@ -311,6 +397,16 @@ def edit_listing(listing_id):
 # DELETE
 @app.route("/delete/<int:listing_id>", methods=["POST"])
 def delete_listing(listing_id):
+
+    listing = query(
+        "SELECT ListingID FROM Listing WHERE ListingID = %s",
+        (listing_id,),
+        one=True
+    )
+
+    if not listing:
+        abort(404, "Listing not found.")
+
     execute("""
         DELETE FROM Listing
         WHERE ListingID = %s
@@ -318,6 +414,20 @@ def delete_listing(listing_id):
 
     return redirect(url_for("manage"))
 
+# ERROR HANDLING
+@app.errorhandler(400)
+def bad_request(error):
+    return f"Bad Request: {error.description}", 400
+
+
+@app.errorhandler(404)
+def not_found(error):
+    return f"Not Found: {error.description}", 404
+
+
+@app.errorhandler(500)
+def server_error(error):
+    return "An unexpected server error occurred.", 500
 
 if __name__ == "__main__":
     app.run(port=5001)

@@ -35,6 +35,19 @@
                 </option>
                 {% endfor %}
             </select>
+            
+            <select name="broker_id">
+                <option value="">All Brokers</option>
+
+                {% for broker in brokers %}
+                <option value="{{ broker.BrokerID }}"
+                    {% if request.args.get('broker_id') == broker.BrokerID|string %}
+                        selected
+                    {% endif %}>
+                    {{ broker.brokertitle }}
+                </option>
+                {% endfor %}
+            </select>
 
             <input type="number" name="min_price"
                    min="0" placeholder="Min price"
